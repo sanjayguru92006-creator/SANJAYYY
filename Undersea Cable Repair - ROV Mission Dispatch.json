@@ -1,0 +1,1330 @@
+{
+  "name": "Undersea Cable Repair - ROV Mission Dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rov-fault-alert",
+        "options": {}
+      },
+      "id": "0eec295a-981d-4b69-9ec1-a6e737b2e1e7",
+      "name": "Seabed Fault Alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "56372a37-3ee6-49e1-9e47-53081dba9fdd"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "thread_id",
+              "type": "string",
+              "value": "=mission-{{ $json.body.cable_km }}-{{ $now.toMillis() }}"
+            },
+            {
+              "id": "a2",
+              "name": "sensor_id",
+              "type": "string",
+              "value": "={{ $json.body.sensor_id ?? \"unknown\" }}"
+            },
+            {
+              "id": "a3",
+              "name": "depth_m",
+              "type": "number",
+              "value": "={{ Number($json.body.depth_m) }}"
+            },
+            {
+              "id": "a4",
+              "name": "cable_km",
+              "type": "string",
+              "value": "={{ $json.body.cable_km }}"
+            },
+            {
+              "id": "a5",
+              "name": "pressure_bar",
+              "type": "number",
+              "value": "={{ Number($json.body.pressure_bar) }}"
+            },
+            {
+              "id": "a6",
+              "name": "zone",
+              "type": "string",
+              "value": "={{ $json.body.zone ?? \"unknown\" }}"
+            },
+            {
+              "id": "a7",
+              "name": "sensor_notes",
+              "type": "string",
+              "value": "={{ $json.body.notes ?? \"\" }}"
+            },
+            {
+              "id": "a8",
+              "name": "revision_count",
+              "type": "number",
+              "value": 0
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "24713173-054f-46e6-acfa-e8af7be62f44",
+      "name": "Init Mission State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sensor: {{ $json.sensor_id }}\nDepth (m): {{ $json.depth_m }}\nCable km marker: {{ $json.cable_km }}\nWater pressure (bar): {{ $json.pressure_bar }}\nReported zone: {{ $json.zone }}\nNotes: {{ $json.sensor_notes }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are the alert-intake stage of an undersea cable repair control centre. Normalize the raw seabed sensor fault alert into the required JSON. zone_type must be exactly one of: protected_coral_sanctuary, active_shipping_lane, open_water. Map the reported zone to the closest value; use open_water only when the report clearly places the fault outside both restricted zones. severity is low, medium, high or critical. summary is one concise sentence. Keep numeric values as given."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "cdac618a-83ec-4369-81a5-62598bafdf14",
+      "name": "Normalize Fault Alert",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        496,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "7506b461-b1ee-44e0-8bb8-292d0111e897",
+      "name": "Gemini - Alert Normalizer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        352
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sbTp0Np5Qa59PhlE",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"summary\":\"Signal loss at km 412, 1350 m depth, 138 bar\",\"depth_m\":1350,\"cable_km\":\"412\",\"pressure_bar\":138,\"zone_type\":\"open_water\",\"severity\":\"high\"}"
+      },
+      "id": "dfa5547f-66ff-4e23-aa4d-49abfd9ccfa2",
+      "name": "Alert Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "thread_id",
+              "type": "string",
+              "value": "={{ $('Init Mission State').last().json.thread_id }}"
+            },
+            {
+              "id": "b2",
+              "name": "alert_summary",
+              "type": "string",
+              "value": "={{ $json.output.summary }}"
+            },
+            {
+              "id": "b3",
+              "name": "depth_m",
+              "type": "number",
+              "value": "={{ $json.output.depth_m }}"
+            },
+            {
+              "id": "b4",
+              "name": "cable_km",
+              "type": "string",
+              "value": "={{ $json.output.cable_km }}"
+            },
+            {
+              "id": "b5",
+              "name": "pressure_bar",
+              "type": "number",
+              "value": "={{ $json.output.pressure_bar }}"
+            },
+            {
+              "id": "b6",
+              "name": "zone_type",
+              "type": "string",
+              "value": "={{ $json.output.zone_type }}"
+            },
+            {
+              "id": "b7",
+              "name": "severity",
+              "type": "string",
+              "value": "={{ $json.output.severity }}"
+            },
+            {
+              "id": "b8",
+              "name": "revision_count",
+              "type": "number",
+              "value": 0
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9fa48c7-caca-4e97-a57f-3822c4b4e459",
+      "name": "Build Mission State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        848,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "or",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.zone_type }}",
+              "rightValue": "protected_coral_sanctuary",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "leftValue": "={{ $json.zone_type }}",
+              "rightValue": "active_shipping_lane",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "64444c6f-bc4d-43b7-b0e8-442045bc0f10",
+      "name": "Restricted Zone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1072,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "status",
+              "type": "string",
+              "value": "ABORTED_HOLD_RESTRICTED_ZONE"
+            },
+            {
+              "id": "c2",
+              "name": "reason",
+              "type": "string",
+              "value": "=Fault at km {{ $json.cable_km }} lies in a restricted zone ({{ $json.zone_type }}). No ROV deployment; escalate to marine permitting."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b046f62f-471c-405f-b21c-34664d8b5439",
+      "name": "Abort / Hold Mission",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        912,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "thread_id",
+              "type": "string",
+              "value": "={{ $('Build Mission State').last().json.thread_id }}"
+            },
+            {
+              "id": "d2",
+              "name": "alert_summary",
+              "type": "string",
+              "value": "={{ $('Build Mission State').last().json.alert_summary }}"
+            },
+            {
+              "id": "d3",
+              "name": "depth_m",
+              "type": "number",
+              "value": "={{ $('Build Mission State').last().json.depth_m }}"
+            },
+            {
+              "id": "d4",
+              "name": "cable_km",
+              "type": "string",
+              "value": "={{ $('Build Mission State').last().json.cable_km }}"
+            },
+            {
+              "id": "d5",
+              "name": "pressure_bar",
+              "type": "number",
+              "value": "={{ $('Build Mission State').last().json.pressure_bar }}"
+            },
+            {
+              "id": "d6",
+              "name": "zone_type",
+              "type": "string",
+              "value": "={{ $('Build Mission State').last().json.zone_type }}"
+            },
+            {
+              "id": "d7",
+              "name": "revision_count",
+              "type": "number",
+              "value": "={{ $json.revision_count ?? 0 }}"
+            },
+            {
+              "id": "d8",
+              "name": "critic_feedback",
+              "type": "string",
+              "value": "={{ $json.critic_feedback ?? \"none (first attempt)\" }}"
+            },
+            {
+              "id": "d9",
+              "name": "previous_plan",
+              "type": "string",
+              "value": "={{ $json.previous_plan ?? \"none\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "08b24050-22c8-453a-9bf3-e2d22861a8e4",
+      "name": "Planner Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        800,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Mission thread: {{ $json.thread_id }}\nFault summary: {{ $json.alert_summary }}\nDepth: {{ $json.depth_m }} m | Cable km: {{ $json.cable_km }} | Pressure: {{ $json.pressure_bar }} bar | Zone: {{ $json.zone_type }}\nRevision attempt: {{ $json.revision_count }} of 3\nSafety critic feedback to fix: {{ $json.critic_feedback }}\nPrevious rejected plan: {{ $json.previous_plan }}\n\nCall the tools to gather live conditions, then produce the mission plan.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the mission planner for undersea cable repair ROV dispatch. Always call get_ocean_current (input \"depth_m,cable_km\"), check_rov_battery_and_tether (input \"all\") and find_nearest_support_ship (input the cable km) before planning. Choose the ROV whose max current tolerance, tether length and battery fit the dive. risk_level must be exactly low, medium or high. If a critic feedback is given, you MUST change the descent angle/path, the ROV, or the support vessel position to resolve it, and mention what changed in descent_path. Use memory of earlier current spikes in this thread. Return only the structured plan.",
+          "maxIterations": 8
+        }
+      },
+      "id": "705b083a-b894-494f-8777-9e5c091fd596",
+      "name": "Mission Planner Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1280,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "377f0e9a-4813-4c17-b447-5038774e2034",
+      "name": "Gemini - Mission Planner",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        544
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sbTp0Np5Qa59PhlE",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Planner Input').item.json.thread_id }}",
+        "contextWindowLength": 10
+      },
+      "id": "98094804-2ad6-4a38-8767-2335df0d00d5",
+      "name": "Mission Memory (thread_id)",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1152,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Get live ocean current speed (knots), direction, trend and the past 24h current spikes for the fault sector. Input: \"depth_m,cable_km\" e.g. \"1350,412\".",
+        "jsCode": "const nums = String(query).match(/[0-9]+(\\.[0-9]+)?/g) || [];\nconst depth = Number(nums[0] || 0);\nconst cable = Number(nums[1] || 0);\nconst seed = Math.round(depth + cable * 3);\nconst speed = Math.round((0.4 + (seed % 9) * 0.22) * 100) / 100;\nconst dirs = ['N','NE','E','SE','S','SW','W','NW'];\nreturn JSON.stringify({\n  source: 'SIMULATED - replace with a live oceanographic feed',\n  depth_m: depth,\n  current_speed_knots: speed,\n  direction: dirs[seed % 8],\n  trend: speed > 1.5 ? 'rising' : 'stable',\n  past_24h_spikes: [\n    { hours_ago: 3, peak_knots: Math.round((speed + 0.5) * 100) / 100 },\n    { hours_ago: 11, peak_knots: Math.round((speed + 0.2) * 100) / 100 }\n  ]\n});"
+      },
+      "id": "5651b8c6-6d7e-4a93-9e00-64995990e14c",
+      "name": "get_ocean_current",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Check battery percentage, tether length, tether snag risk and max current tolerance of the available ROVs. Input: \"all\" or an ROV name.",
+        "jsCode": "const fleet = [\n  { rov: 'ROV-Triton-1', battery_pct: 92, tether_length_m: 1500, tether_snag_risk: 'low', max_current_knots: 2.0 },\n  { rov: 'ROV-Poseidon-2', battery_pct: 64, tether_length_m: 1100, tether_snag_risk: 'medium', max_current_knots: 1.5 },\n  { rov: 'ROV-Nereid-3', battery_pct: 81, tether_length_m: 2000, tether_snag_risk: 'low', max_current_knots: 1.2 }\n];\nconst q = String(query).toLowerCase();\nconst match = fleet.filter(function (f) { return q === 'all' || f.rov.toLowerCase() === q; });\nreturn JSON.stringify({ source: 'SIMULATED - replace with fleet management API', fleet: match.length ? match : fleet });"
+      },
+      "id": "0b857df4-43c1-488d-92a6-4d3db07c77ba",
+      "name": "check_rov_battery_and_tether",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1408,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Find the nearest support vessels to the fault location with distance and ETA. Input: the cable km marker, e.g. \"412\".",
+        "jsCode": "const nums = String(query).match(/[0-9]+(\\.[0-9]+)?/g) || [];\nconst km = Number(nums[0] || 0);\nconst ships = [\n  { ship: 'MV Deep Mender', distance_nm: 12 + (km % 30), crane_capacity_t: 40 },\n  { ship: 'MV Abyssal Star', distance_nm: 25 + (km % 17), crane_capacity_t: 60 }\n];\nconst out = ships.map(function (s) { return { ship: s.ship, distance_nm: s.distance_nm, eta_hours: Math.round((s.distance_nm / 12) * 10) / 10, crane_capacity_t: s.crane_capacity_t }; });\nreturn JSON.stringify({ source: 'SIMULATED - replace with AIS / vessel tracking API', ships: out });"
+      },
+      "id": "f1bb2294-e73a-401a-b325-1b4639b2ca83",
+      "name": "find_nearest_support_ship",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"selected_rov\":\"ROV-Triton-1\",\"descent_path\":\"Vertical descent to 600 m, 20 degree up-current offset to km 412, final approach heading 045\",\"repair_window_hours\":6,\"risk_level\":\"medium\",\"telemetry_summary\":\"Current 1.1 kn NE (rising), ROV battery 92%, tether 1500 m, nearest ship 18 nm\"}"
+      },
+      "id": "452373bf-f021-4baf-8ed6-22f32622ae62",
+      "name": "Mission Plan Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1664,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "thread_id",
+              "type": "string",
+              "value": "={{ $('Planner Input').last().json.thread_id }}"
+            },
+            {
+              "id": "e2",
+              "name": "alert_summary",
+              "type": "string",
+              "value": "={{ $('Planner Input').last().json.alert_summary }}"
+            },
+            {
+              "id": "e3",
+              "name": "depth_m",
+              "type": "number",
+              "value": "={{ $('Planner Input').last().json.depth_m }}"
+            },
+            {
+              "id": "e4",
+              "name": "cable_km",
+              "type": "string",
+              "value": "={{ $('Planner Input').last().json.cable_km }}"
+            },
+            {
+              "id": "e5",
+              "name": "revision_count",
+              "type": "number",
+              "value": "={{ $('Planner Input').last().json.revision_count }}"
+            },
+            {
+              "id": "e6",
+              "name": "selected_rov",
+              "type": "string",
+              "value": "={{ $json.output.selected_rov }}"
+            },
+            {
+              "id": "e7",
+              "name": "descent_path",
+              "type": "string",
+              "value": "={{ $json.output.descent_path }}"
+            },
+            {
+              "id": "e8",
+              "name": "repair_window_hours",
+              "type": "number",
+              "value": "={{ $json.output.repair_window_hours }}"
+            },
+            {
+              "id": "e9",
+              "name": "risk_level",
+              "type": "string",
+              "value": "={{ String($json.output.risk_level).toLowerCase() }}"
+            },
+            {
+              "id": "e10",
+              "name": "telemetry_summary",
+              "type": "string",
+              "value": "={{ $json.output.telemetry_summary }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cef4c439-6f55-47b2-902a-a430ecda355b",
+      "name": "Plan State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1872,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Proposed plan (revision {{ $json.revision_count }}):\nROV: {{ $json.selected_rov }}\nDescent path: {{ $json.descent_path }}\nRepair window: {{ $json.repair_window_hours }} h\nPlanner risk level: {{ $json.risk_level }}\nDepth: {{ $json.depth_m }} m\nTelemetry used: {{ $json.telemetry_summary }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an independent underwater operations safety critic. Evaluate the plan against: (1) strong underwater currents vs the ROV current tolerance, (2) tether entanglement or snag risk on the descent path, (3) return-battery reserve (at least 30% must remain for the return leg). verdict must be exactly \"safe\" or \"unsafe\". If any of the three checks fails, verdict is unsafe and feedback must give concrete adjustments (descent angle or support vessel position). Be strict but do not invent facts that are not in the telemetry."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "63f358db-0a33-4ced-bc0c-0a746940632b",
+      "name": "Safety Critic",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2096,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "828ab92a-1676-4505-b67d-aa31734d9b01",
+      "name": "Gemini - Safety Critic",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2112,
+        544
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sbTp0Np5Qa59PhlE",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"verdict\":\"unsafe\",\"current_risk\":\"Current 1.8 kn exceeds the selected ROV limit of 1.5 kn\",\"tether_risk\":\"Tether entanglement risk medium on cross-current leg\",\"battery_reserve_ok\":false,\"feedback\":\"Pick a higher-tolerance ROV or reduce the descent angle and move the support ship up-current\"}"
+      },
+      "id": "fcec641b-3c5b-4824-bfed-d95d741b57d8",
+      "name": "Critic Verdict Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2240,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ Object.assign({}, $('Plan State').last().json, { verdict: String($json.output.verdict).toLowerCase(), critic_feedback: $json.output.feedback, critic_checks: $json.output }) }}",
+        "options": {}
+      },
+      "id": "8f4aaac9-3e23-4746-8415-5f076d38bb8e",
+      "name": "Critic State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2448,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "unsafe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "leftValue": "={{ $json.revision_count }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "37055696-f930-4301-9245-e6bf3b7ed830",
+      "name": "Revise? (unsafe and < 3 revisions)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2672,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "revision_count",
+              "type": "number",
+              "value": "={{ $json.revision_count + 1 }}"
+            },
+            {
+              "id": "f2",
+              "name": "critic_feedback",
+              "type": "string",
+              "value": "={{ $json.critic_feedback }}"
+            },
+            {
+              "id": "f3",
+              "name": "previous_plan",
+              "type": "string",
+              "value": "=ROV {{ $json.selected_rov }}; path: {{ $json.descent_path }}; window {{ $json.repair_window_hours }} h; risk {{ $json.risk_level }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3682f82c-1622-43dc-a688-e2fde9fce096",
+      "name": "Increment Revision",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1440,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "g1",
+              "name": "escalated_after_max_revisions",
+              "type": "boolean",
+              "value": "={{ $json.verdict === 'unsafe' }}"
+            },
+            {
+              "id": "g2",
+              "name": "review_required",
+              "type": "boolean",
+              "value": "={{ $json.verdict === 'unsafe' || $json.risk_level === 'high' || Number($json.depth_m) > 1200 }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9a50d38e-b5e6-47c2-9bf6-3db1375cb250",
+      "name": "Finalize Plan",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1328,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.review_required }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "663358af-1922-4841-abfa-1a07325a51d6",
+      "name": "Chief Engineer Review Needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1552,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "sanjayguru92006@gmail.com",
+        "subject": "=ROV mission review required - {{ $json.thread_id }} (risk: {{ $json.risk_level }}, {{ $json.depth_m }} m)",
+        "message": "=<p><b>Mission thread:</b> {{ $json.thread_id }}</p><p><b>Fault:</b> {{ $json.alert_summary }}</p><p><b>ROV:</b> {{ $json.selected_rov }}<br><b>Descent path:</b> {{ $json.descent_path }}<br><b>Repair window:</b> {{ $json.repair_window_hours }} h<br><b>Risk:</b> {{ $json.risk_level }} | <b>Depth:</b> {{ $json.depth_m }} m<br><b>Revisions used:</b> {{ $json.revision_count }}/3<br><b>Critic verdict:</b> {{ $json.verdict }} - {{ $json.critic_feedback }}</p><p><a href=\"{{ $execution.resumeFormUrl }}\">Open the review form to approve, amend or reject</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "71658bd3-9c60-45d0-b33b-2e83e57cd9da",
+      "name": "Request Engineer Review",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1776,
+        368
+      ],
+      "webhookId": "5e8e73e4-4507-47c0-9064-1288796f1cda",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5ehjAHLpwd8XgZn0",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "ROV mission review",
+        "formDescription": "Review the proposed mission plan. Approve, approve with an amended descent path, or reject.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Approve with changes"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Descent Path Override",
+              "placeholder": "Optional amended descent path"
+            },
+            {
+              "fieldLabel": "Engineer Notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "resumeAmount": 24,
+        "options": {}
+      },
+      "id": "f2535e01-e9a0-47fb-b45a-c6f257e6f91a",
+      "name": "Pause for Engineer Review",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        2000,
+        368
+      ],
+      "webhookId": "ac03e0bf-cad4-445f-a9ff-93144817aedb"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.Decision ?? '' }}",
+              "rightValue": "Approve",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "beb7aacf-751e-4581-861a-d52d0b2aae92",
+      "name": "Engineer Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2224,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "i1",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $('Finalize Plan').last().json.review_required ? 'APPROVED_BY_ENGINEER_DISPATCH_ROV' : 'AUTO_CLEARED_DISPATCH_ROV' }}"
+            },
+            {
+              "id": "i2",
+              "name": "selected_rov",
+              "type": "string",
+              "value": "={{ $('Finalize Plan').last().json.selected_rov }}"
+            },
+            {
+              "id": "i3",
+              "name": "final_descent_path",
+              "type": "string",
+              "value": "={{ $json['Descent Path Override'] || $('Finalize Plan').last().json.descent_path }}"
+            },
+            {
+              "id": "i4",
+              "name": "repair_window_hours",
+              "type": "number",
+              "value": "={{ $('Finalize Plan').last().json.repair_window_hours }}"
+            },
+            {
+              "id": "i5",
+              "name": "engineer_notes",
+              "type": "string",
+              "value": "={{ $json['Engineer Notes'] ?? '' }}"
+            },
+            {
+              "id": "i6",
+              "name": "thread_id",
+              "type": "string",
+              "value": "={{ $('Finalize Plan').last().json.thread_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51fd0420-6aa4-4843-9af4-aba4667e880f",
+      "name": "Dispatch ROV",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2448,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "j1",
+              "name": "status",
+              "type": "string",
+              "value": "HELD_REJECTED_OR_NO_REVIEW_RESPONSE"
+            },
+            {
+              "id": "j2",
+              "name": "thread_id",
+              "type": "string",
+              "value": "={{ $('Finalize Plan').last().json.thread_id }}"
+            },
+            {
+              "id": "j3",
+              "name": "engineer_notes",
+              "type": "string",
+              "value": "={{ $json['Engineer Notes'] ?? 'No response within 24 h' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f20f17b0-eaed-4b05-bd2e-77b6767f18f8",
+      "name": "Mission Held by Engineer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2448,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Seabed Fault Alert": {
+      "main": [
+        [
+          {
+            "node": "Init Mission State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Mission State": {
+      "main": [
+        [
+          {
+            "node": "Normalize Fault Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Fault Alert": {
+      "main": [
+        [
+          {
+            "node": "Build Mission State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Alert Normalizer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Normalize Fault Alert",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Normalize Fault Alert",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Mission State": {
+      "main": [
+        [
+          {
+            "node": "Restricted Zone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restricted Zone?": {
+      "main": [
+        [
+          {
+            "node": "Abort / Hold Mission",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Planner Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planner Input": {
+      "main": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mission Planner Agent": {
+      "main": [
+        [
+          {
+            "node": "Plan State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Mission Planner": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mission Memory (thread_id)": {
+      "ai_memory": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_ocean_current": {
+      "ai_tool": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_rov_battery_and_tether": {
+      "ai_tool": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find_nearest_support_ship": {
+      "ai_tool": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mission Plan Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Mission Planner Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan State": {
+      "main": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safety Critic": {
+      "main": [
+        [
+          {
+            "node": "Critic State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Safety Critic": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic Verdict Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Safety Critic",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critic State": {
+      "main": [
+        [
+          {
+            "node": "Revise? (unsafe and < 3 revisions)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise? (unsafe and < 3 revisions)": {
+      "main": [
+        [
+          {
+            "node": "Increment Revision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Revision": {
+      "main": [
+        [
+          {
+            "node": "Planner Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Plan": {
+      "main": [
+        [
+          {
+            "node": "Chief Engineer Review Needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chief Engineer Review Needed?": {
+      "main": [
+        [
+          {
+            "node": "Request Engineer Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dispatch ROV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Engineer Review": {
+      "main": [
+        [
+          {
+            "node": "Pause for Engineer Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause for Engineer Review": {
+      "main": [
+        [
+          {
+            "node": "Engineer Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Engineer Approved?": {
+      "main": [
+        [
+          {
+            "node": "Dispatch ROV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mission Held by Engineer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "9c8199a6-9eff-4197-aec1-aa7fe21b29b3",
+  "meta": {
+    "instanceId": "19745691ab0ebee6206ada5270e524985c96a507be343cf3be1f576e73fbd932"
+  },
+  "nodeGroups": [
+    {
+      "id": "66356224-194f-480f-a093-24d7a73ffadd",
+      "name": "Normalize fault alert",
+      "nodeIds": [
+        "24713173-054f-46e6-acfa-e8af7be62f44",
+        "cdac618a-83ec-4369-81a5-62598bafdf14",
+        "7506b461-b1ee-44e0-8bb8-292d0111e897",
+        "dfa5547f-66ff-4e23-aa4d-49abfd9ccfa2",
+        "a9fa48c7-caca-4e97-a57f-3822c4b4e459",
+        "64444c6f-bc4d-43b7-b0e8-442045bc0f10"
+      ],
+      "description": "Turns the raw seabed sensor alert into a structured mission record, then checks for restricted marine zones"
+    },
+    {
+      "id": "d4418219-e54c-4795-a4a7-c3c3d651613e",
+      "name": "Plan and verify mission",
+      "nodeIds": [
+        "08b24050-22c8-453a-9bf3-e2d22861a8e4",
+        "705b083a-b894-494f-8777-9e5c091fd596",
+        "377f0e9a-4813-4c17-b447-5038774e2034",
+        "98094804-2ad6-4a38-8767-2335df0d00d5",
+        "452373bf-f021-4baf-8ed6-22f32622ae62",
+        "5651b8c6-6d7e-4a93-9e00-64995990e14c",
+        "0b857df4-43c1-488d-92a6-4d3db07c77ba",
+        "f1bb2294-e73a-401a-b325-1b4639b2ca83",
+        "cef4c439-6f55-47b2-902a-a430ecda355b",
+        "63f358db-0a33-4ced-bc0c-0a746940632b",
+        "828ab92a-1676-4505-b67d-aa31734d9b01",
+        "fcec641b-3c5b-4824-bfed-d95d741b57d8",
+        "8f4aaac9-3e23-4746-8415-5f076d38bb8e",
+        "37055696-f930-4301-9245-e6bf3b7ed830"
+      ],
+      "description": "Agent drafts the ROV plan from live telemetry; a critic checks it and sends it back for up to 3 revisions"
+    },
+    {
+      "id": "35a48fe2-fd33-426b-8fa0-b25e17a7fb4c",
+      "name": "Approval and dispatch",
+      "nodeIds": [
+        "9a50d38e-b5e6-47c2-9bf6-3db1375cb250",
+        "663358af-1922-4841-abfa-1a07325a51d6",
+        "71658bd3-9c60-45d0-b33b-2e83e57cd9da",
+        "f2535e01-e9a0-47fb-b45a-c6f257e6f91a",
+        "beb7aacf-751e-4581-861a-d52d0b2aae92",
+        "51fd0420-6aa4-4843-9af4-aba4667e880f",
+        "f20f17b0-eaed-4b05-bd2e-77b6767f18f8"
+      ],
+      "description": "High-risk or deep (over 1,200 m) plans pause for Chief Engineer review; the rest dispatch automatically"
+    }
+  ],
+  "id": "MymQmEa2GaApF9ko",
+  "tags": []
+}
